@@ -1,0 +1,24 @@
+# Python environments & cache
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.env
+
+# Raw temporary downloads & GIS cache (keep data/processed/*.csv tracked)
+cache/
+data/raw/*.geojson
+data/raw/*.csv
+data/raw/*.osm
+data/raw/*.pbf
+*.qgz~
+*.qgs~
+*.gpkg-shm
+*.gpkg-wal
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
