@@ -46,26 +46,51 @@ Antalya's Mediterranean forests face severe summer wildfires where satellite hea
 
 ---
 
+## System Diagrams (W2)
+
+Full descriptions and vector SVG files are available in [`docs/03_system_diagrams.md`](docs/03_system_diagrams.md).
+
+### Entity-Relationship Diagram (6 Entities)
+![Entity-Relationship Diagram](docs/diagrams/01_er_diagram.png)
+*PostGIS schema showing all 6 spatial entities, primary/foreign keys, geometry types (`EPSG:4326`), and Crow's Foot cardinalities.*
+
+### UML Use-Case Diagram
+![UML Use-Case Diagram](docs/diagrams/02_use_case_diagram.png)
+*System boundary for FireWatch Antalya GIS across 5 actors, 8 core use cases, and `«include»`/`«extend»` relationships.*
+
+### UML State-Machine Diagram (Hotspot & Fire Lifecycle)
+![UML State-Machine Diagram](docs/diagrams/03_state_machine_diagram.png)
+*Verification and response lifecycle from NASA FIRMS detection through `FalsePositive` filtering or `ConfirmedActive → Contained → Extinguished`.*
+
+### UML Sequence Diagram (Wildfire Alert & Response Query)
+![UML Sequence Diagram](docs/diagrams/04_sequence_diagram.png)
+*Four-lifeline query flow (`OGM Dispatcher`, `GIS Web App`, `Spatial API`, `PostGIS DB`) with an `alt` branch separating forest fire dispatch from false-positive archival.*
+
+---
+
 ## Course Milestone Progress
 
 | Milestone | Target Date | Weight | Status & Deliverables |
 | :--- | :--- | :---: | :--- |
 | **W1** | 8 Dec | 15% | **Completed** — Problem definition, UN SDG 15.1.1 / 13.1 / 3.9 metrics, Forest Law 6831 & KVKK ethics, Scopus review, and 6-entity scope ([`docs/01_problem_sdg_literature.md`](docs/01_problem_sdg_literature.md)) |
-| **W2** | 15 Dec | 45% | **Upcoming** — Mini-World, stakeholders/actors, Requirements II, 6-entity ER diagram & 3 UML diagrams |
+| **W2** | 15 Dec | 45% | **Completed** — Mini-World, 5 actors, Requirements II ([`docs/02_requirements_and_actors.md`](docs/02_requirements_and_actors.md)); 6-entity ER diagram & 3 UML diagrams ([`docs/03_system_diagrams.md`](docs/03_system_diagrams.md)) |
 | **W3** | 22 Dec | 20% | **Upcoming** — Docker PostGIS database, real NASA FIRMS + OSM ingestion, ≥ 200 rows/table, and spatial SQL queries |
 | **Final Report** | 27 Dec (23:59) | 20% | **Upcoming** — Max 10-page final report upload to Hadi |
 
 ---
 
-## Repository Structure (Stage 1 — W1)
+## Repository Structure (Stage 2 — W1 & W2)
 
 ```text
 .
 ├── docs/
-│   ├── 01_problem_sdg_literature.md    # W1 deliverable (Problem, SDGs, Ethics, Scopus, Scope)
-│   └── diagrams/                       # Upcoming W2 ER & UML diagrams
+│   ├── 01_problem_sdg_literature.md    # W1: Problem, SDGs, Ethics, Scopus, Scope
+│   ├── 02_requirements_and_actors.md   # W2: Mini-World, 5 Actors, FR-01..10 & NFR-01..06
+│   ├── 03_system_diagrams.md           # W2: 6-Entity ER & 3 UML Diagrams
+│   └── diagrams/                       # 300 DPI pure-white PNG & SVG diagrams (01..04)
 ├── database/                           # Upcoming W3 PostGIS DDL & spatial SQL queries
-├── scripts/                            # Upcoming W3 Python ingestion & analysis scripts
+├── scripts/
+│   └── generate_diagrams.py            # Generates all 4 ER & UML diagrams (PNG + SVG)
 ├── data/
 │   ├── raw/                            # Raw NASA FIRMS & OSM downloads (gitignored)
 │   └── processed/                      # Processed query CSV exports
