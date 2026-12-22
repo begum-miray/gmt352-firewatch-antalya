@@ -1,0 +1,6 @@
+district,incident_count,mean_water_dist_m,max_water_dist_m,incidents_over_3000m,mean_capacity_m3
+Serik,65,4246.0,9428.9,42,3799.9
+Manavgat,80,4032.1,16918.0,32,10708.5
+Kemer,45,3753.5,9916.3,29,3823.1
+Alanya,31,2293.2,5950.6,9,3015.4
+Kumluca,9,1824.1,2197.5,0,26250.1

@@ -1,0 +1,7 @@
+spatial_class,confidence,hotspot_count,avg_frp_mw,max_frp_mw
+Inside Forest (True Candidate),high,30,83.45,141.55
+Inside Forest (True Candidate),nominal,40,31.08,54.22
+Inside Forest (True Candidate),low,8,41.75,54.90
+Outside Forest (Likely False Positive),high,78,78.19,142.67
+Outside Forest (Likely False Positive),nominal,77,22.29,53.27
+Outside Forest (Likely False Positive),low,73,14.91,50.68

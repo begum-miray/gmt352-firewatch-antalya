@@ -1,0 +1,5 @@
+proximity_zone,quality_group,reading_count,mean_pm25_ugm3,max_pm25_ugm3,pct_over_who_15,pct_over_hazard_35
+Near Fire (<= 5 km),Valid,202,63.8,136.9,86.1,71.8
+Near Fire (<= 5 km),Uncalibrated / GPSDrift,37,145.2,288.8,100.0,89.2
+Background (> 5 km),Valid,55,13.5,21.0,38.2,0.0
+Background (> 5 km),Uncalibrated / GPSDrift,6,52.0,83.9,100.0,50.0
