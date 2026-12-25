@@ -16,8 +16,8 @@ OUT_DIR = os.path.join(os.path.dirname(__file__), "..", "docs", "diagrams")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 BG = "#FFFFFF"
-BORDER = "#222222"
-HEADER_BG = "#EFEFEF"
+BORDER = "#111111"
+HEADER_BG = "#F2F2F2"
 TEXT_COLOR = "#111111"
 SUB_COLOR = "#333333"
 FONT = "DejaVu Sans"

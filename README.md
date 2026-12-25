@@ -1,138 +1,148 @@
-# FireWatch Antalya (GMT 352 Final Project)
+# FireWatch Antalya
 
-**Course:** GMT 352 Geographical Information Systems  
-**Department:** Department of Geomatics Engineering, Hacettepe University  
+**Course:** GMT 352 Geographical Information Systems, Hacettepe University, Department of Geomatics Engineering  
 **Instructor:** Dr. Berk Anbaroğlu  
 **Student:** Begüm Miray Dengiz (2220674057)  
-**Repository:** https://github.com/begum-miray/gmt352-firewatch-antalya  
+**Repository:** https://github.com/begum-miray/gmt352-firewatch-antalya
 
 ---
 
-## Project Topic & Purpose
+## 1. Project Overview
 
-**FireWatch Antalya** is a PostgreSQL/PostGIS spatial database system for monitoring wildfire thermal hotspots, firefighting water accessibility, burned forest area loss, and wildfire smoke (PM2.5) exposure across five high-risk forested districts in **Antalya, Türkiye**: **Manavgat, Alanya, Serik, Kemer, and Kumluca**.
+Antalya has frequent forest fires in summer, especially in Manavgat, Alanya, Serik, Kemer, and Kumluca. Satellite thermal alerts from NASA FIRMS often include false alarms from farm burning, greenhouses, or industrial roofs outside forested areas. Fire teams need a quick way to check which alerts fall inside actual forest areas, find the closest working water point, track burned forest area, and monitor wildfire smoke.
 
-Standard tabular databases cannot intersect satellite thermal points with forest compartment polygons, cluster multi-pixel fire fronts, calculate exact metric distances to operational water sources, or measure burned forest hectares. By storing geometries in **WGS 84 (`EPSG:4326`)** and running metric spatial operations (`ST_Intersects`, `ST_ClusterDBSCAN`, `ST_Distance`, `ST_DWithin`, `ST_Area`) in **TUREF / TM30 (`EPSG:5254`)** with 12 `GIST` spatial indexes, PostGIS handles all four tasks in under 200 ms.
-
-The system directly supports **UN SDG 15.1.1** (measuring forest cover loss through the **Burned Forest Area Ratio, BFAR %**), **UN SDG 13.1.1** (fire response water readiness), and **UN SDG 3.9** (WHO PM2.5 smoke exposure). Legal and ethical rules follow **Turkish Forest Law No. 6831** (Article 169 reforestation protection), false-positive verification before public alerting, **KVKK Law No. 6698** (zero PII and `HAVING COUNT(*) >= 5` aggregation for citizen sensors), and open-data attribution for **NASA FIRMS** and **OpenStreetMap (ODbL 1.0)**. Our schema and queries integrate three Scopus-indexed papers: **Atalay et al. (2024)** for Antalya fire-weather danger, **Park et al. (2021, GeoAir)** for portable GPS PM2.5 citizen-science sensors and quality flags, and **Schroeder et al. (2014)** for NASA FIRMS VIIRS 375 m active fire filtering.
+FireWatch Antalya is a PostGIS spatial database built with Docker, Python, and QGIS. All geometries are stored in WGS 84 (`EPSG:4326`) to match OpenStreetMap and NASA FIRMS inputs. Distance, buffer, and area calculations run in TUREF / TM30 (`EPSG:5254`) so every measurement is in meters or hectares.
 
 ---
 
-## System Scope & Actors
+## 2. Project Milestones
 
-* **5 System Actors:** **OGM Operations Dispatcher** (screens hotspots and dispatches crews), **Field Firefighting Crew** (verifies fires on-site and logs burned perimeters), **Meteorological & Fire-Danger Analyst** (uploads FWI fire-weather observations), **Citizen / Local Volunteer (GeoAir User)** (contributes anonymized portable PM2.5 readings), and **GIS Database Administrator** (maintains PostGIS validity, KVKK rules, and SDG 15.1.1 exports).
-* **6 Core PostGIS Entities:** `FOREST_PARCEL` (`MultiPolygon`), `THERMAL_HOTSPOT` (`Point`), `WEATHER_OBSERVATION` (`Point`), `WATER_SUPPLY_POINT` (`Point`), `FIRE_INCIDENT` (`Polygon`), and `SMOKE_SENSOR_READING` (`Point`).
+| Milestone | Deliverable | File |
+|---|---|---|
+| W1 (Dec 8) | Problem definition, UN SDG 15.1.1, legal/ethical rules, Scopus papers | [docs/01_problem_sdg_literature.md](docs/01_problem_sdg_literature.md) |
+| W2 (Dec 15) | Mini-world, 5 actors, requirements, ER diagram, 3 UML diagrams | [docs/02_requirements_and_actors.md](docs/02_requirements_and_actors.md), [docs/03_system_diagrams.md](docs/03_system_diagrams.md) |
+| W3 (Dec 22) | Docker PostGIS schema, real OSM + NASA FIRMS data, 6 spatial SQL queries | [database/01_schema.sql](database/01_schema.sql), [database/02_spatial_queries.sql](database/02_spatial_queries.sql), [docs/04_database_and_queries.md](docs/04_database_and_queries.md) |
 
 ---
 
-## System Diagrams (W2)
+## 3. UN SDG Link, Legal Rules, and Literature
 
-All four diagrams are rendered at 300 DPI on a white background in [`docs/diagrams/`](docs/diagrams/) and described in [`docs/03_system_diagrams.md`](docs/03_system_diagrams.md).
+- **UN SDG 15.1.1:** We measure forest loss using the Burned Forest Area Ratio (`BFAR`), calculated by intersecting burned fire polygons with mapped forest parcels in `EPSG:5254`. The database also links to SDG 13.1.1 (water access distance for fire response) and SDG 3.9 (PM2.5 smoke exposure).
+- **Legal and Ethical Rules:** Under Turkish Forest Law No. 6831 and Constitution Article 169, the General Directorate of Forestry (OGM) manages wildfire response and burned forest land cannot be rezoned. Satellite alerts are checked spatially and verified before any public warning is sent. Citizen smoke sensors store zero personal data under KVKK No. 6698, using anonymized device codes (`GA-ANT-001`) and requiring at least 5 readings per group (`HAVING COUNT(*) >= 5`).
+- **Scopus Papers Used:**
+  - **Atalay, Dervisoglu, & Sunar (2024):** Used their Antalya fire-danger weather variables (`temp_c`, `humidity_pct`, `wind_kmh`, `fwi_class`) in `weather_observation` and Query Q3.
+  - **Park et al. (2021, GeoAir):** Used their portable GPS PM2.5 sensor structure and data quality flags (`Valid`, `Uncalibrated`, `GPSDrift`) in `smoke_sensor_reading` and Query Q6.
+  - **Schroeder et al. (2014):** Used the VIIRS 375 m active fire variables (`frp_mw`, `confidence`) to filter non-forest false alarms in Query Q1 and cluster fire fronts within 1,500 m in Query Q2.
 
-### Entity-Relationship Diagram (6 Entities, 1:1 Match with `database/01_schema.sql`)
-![Entity-Relationship Diagram](docs/diagrams/01_er_diagram.png)
-*PostGIS schema showing all 6 entities, primary/foreign keys, `data_source` provenance, geometry types (`EPSG:4326`), and `0..1:N` Crow's Foot cardinalities.*
+---
+
+## 4. System and Database Diagrams
+
+### Entity-Relationship Diagram (6 Spatial Tables)
+![ER Diagram](docs/diagrams/01_er_diagram.png)  
+*Figure 1. Six spatial tables in PostgreSQL/PostGIS matching `database/01_schema.sql`.*
 
 ### UML Use-Case Diagram
-![UML Use-Case Diagram](docs/diagrams/02_use_case_diagram.png)
-*System boundary for FireWatch Antalya GIS across 5 actors, 8 use cases, and `«include»`/`«extend»` dependencies.*
+![Use-Case Diagram](docs/diagrams/02_use_case_diagram.png)  
+*Figure 2. Main actions of the five system actors.*
 
 ### UML State-Machine Diagram
-![UML State-Machine Diagram](docs/diagrams/03_state_machine_diagram.png)
-*Verification and response lifecycle from NASA FIRMS detection (`Detected`) through `FalsePositive` archival or `ConfirmedActive → Contained → Extinguished`.*
+![State-Machine Diagram](docs/diagrams/03_state_machine_diagram.png)  
+*Figure 3. Lifecycle of a thermal hotspot from satellite detection to closure.*
 
 ### UML Sequence Diagram
-![UML Sequence Diagram](docs/diagrams/04_sequence_diagram.png)
-*Four-lifeline query flow (`OGM Dispatcher`, `GIS Web App`, `Spatial API`, `PostGIS DB`) with an `alt` branch separating forest fire dispatch from false-positive archival.*
+![Sequence Diagram](docs/diagrams/04_sequence_diagram.png)  
+*Figure 4. Alert screening and dispatch steps between the dispatcher, web app, API, and PostGIS.*
 
 ---
 
-## Database Realization & Real Data Summary (W3)
+## 5. PostGIS Database and Row Counts
 
-The database runs on `postgis/postgis:16-3.4` (`firewatch_antalya_db`, port `5434`). Every table has ≥ 220 rows and zero invalid geometries (**1,708 total rows; 628 real records from OpenStreetMap and NASA FIRMS**). Because ingestion ran in December (winter off-season), the keyless 7-day NASA FIRMS feeds returned 6 real Antalya NOAA-20 VIIRS detections, which were transparently supplemented with summer wildfire clusters tagged `SYNTHETIC_ENRICHED`.
+The database runs in Docker (`postgis/postgis:16-3.4`) on port `5434`. Every table has a `data_source` column so real open data and simulated records stay separated. All 6 tables have more than 220 rows and pass `ST_IsValid(geom) = TRUE`, backed by 12 `GIST` spatial indexes.
 
-| Table | Geometry (`EPSG:4326`) | Total Rows | Real Rows | Synthetic Rows | Source |
-| :--- | :--- | :---: | :---: | :---: | :--- |
-| `forest_parcel` | `MultiPolygon` | 338 | 338 | 0 | `OSM_REAL` |
-| `thermal_hotspot` | `Point` | 306 | 6 | 300 | `NASA_FIRMS_REAL`, `SYNTHETIC_ENRICHED` |
-| `smoke_sensor_reading` | `Point` | 300 | 0 | 300 | `SYNTHETIC_ENRICHED` |
-| `water_supply_point` | `Point` | 284 | 284 | 0 | `OSM_REAL` |
-| `weather_observation` | `Point` | 250 | 0 | 250 | `SYNTHETIC_ENRICHED` |
-| `fire_incident` | `Polygon` | 230 | 0 | 230 | `SYNTHETIC_ENRICHED` |
-| **Total (6 Tables)** | **12 `GIST` Indexes** | **1,708** | **628** | **1,080** | **All 6 Tables ≥ 220 Rows** |
-
----
-
-## Spatial Queries (`Q1–Q6`) & Main Findings
-
-All six queries in [`database/02_spatial_queries.sql`](database/02_spatial_queries.sql) completed in **7.1 to 172.1 ms** and are documented with full tables in [`docs/04_database_and_queries.md`](docs/04_database_and_queries.md).
-
-| Query | Spatial Method (`EPSG:5254`) | CSV Output | Main Finding |
-| :---: | :--- | :--- | :--- |
-| **Q1** | `ST_Intersects` (false-positive filter) | [`q1_false_positive_filter.csv`](data/processed/q1_false_positive_filter.csv) | Filters 228 outside-forest false positives (74.5%) and isolates 78 inside-forest candidates (high-conf mean FRP `83.45 MW`). |
-| **Q2** | `ST_ClusterDBSCAN` (1,500 m, min 3) | [`q2_fire_clusters.csv`](data/processed/q2_fire_clusters.csv) | Groups 59 forest hotspots into 10 multi-pixel fire fronts across Manavgat, Alanya, Serik, and Kemer (max `141.55 MW`). |
-| **Q3** | Fire-weather FWI overlay (Atalay 2024) | [`q3_district_fire_danger.csv`](data/processed/q3_district_fire_danger.csv) | Alanya (`84.0%`), Serik (`83.3%`), and Manavgat (`79.2%`) show the highest severe FWI weather share and hotspot counts. |
-| **Q4** | `LATERAL` KNN `ST_Distance` (SDG 13.1.1) | [`q4_nearest_water_supply.csv`](data/processed/q4_nearest_water_supply.csv) | 112 of 230 incidents (`48.7%`) lie > 3,000 m from water, led by Serik (`4,246 m` mean) and Manavgat (`4,032 m` mean). |
-| **Q5** | `ST_Area(ST_Intersection)` (SDG 15.1.1) | [`q5_sdg15_burned_forest_ratio.csv`](data/processed/q5_sdg15_burned_forest_ratio.csv) | Manavgat lost the most area (`930.93 ha`), while Alanya (`20.88%`) and Kemer (`17.88%`) had the highest BFAR %. |
-| **Q6** | `ST_DWithin` 5 km + KVKK `k ≥ 5` (GeoAir) | [`q6_geoair_smoke_exposure.csv`](data/processed/q6_geoair_smoke_exposure.csv) | Valid PM2.5 averages `63.8 µg/m³` within 5 km of fires (`71.8%` > 35 µg/m³) vs. `13.5 µg/m³` background (`0.0%` hazardous). |
-
-![Burned Forest Area Ratio and Nearest Water Supply Distance](docs/diagrams/05_district_bfar_water.png)
-*District UN SDG 15.1.1 Burned Forest Area Ratio (left) and mean distance to the nearest operational water supply in EPSG:5254 (right).*
-
-![Hotspots by Confidence and Valid GeoAir PM2.5 Exposure](docs/diagrams/06_smoke_exposure_hotspots.png)
-*Inside-forest vs. outside-forest hotspots by VIIRS confidence (left) and valid GeoAir PM2.5 smoke exposure near vs. far from active fires (right).*
+| Table | Geometry (`EPSG:4326`) | Total Rows | Real Rows | Synthetic Rows | Real Source |
+|---|---|---:|---:|---:|---|
+| `forest_parcel` | `MultiPolygon` | 338 | 338 | 0 | OpenStreetMap (`OSM_REAL`) |
+| `thermal_hotspot` | `Point` | 306 | 6 | 300 | NASA FIRMS (`NASA_FIRMS_REAL`) |
+| `smoke_sensor_reading` | `Point` | 300 | 0 | 300 | Simulated (`SYNTHETIC_ENRICHED`) |
+| `water_supply_point` | `Point` | 284 | 284 | 0 | OpenStreetMap (`OSM_REAL`) |
+| `weather_observation` | `Point` | 250 | 0 | 250 | Simulated (`SYNTHETIC_ENRICHED`) |
+| `fire_incident` | `Polygon` | 230 | 0 | 230 | Simulated (`SYNTHETIC_ENRICHED`) |
+| **Total** | **6 tables** | **1,708** | **628** | **1,080** | **0 invalid geometries** |
 
 ---
 
-## Repository Structure & How to Run Locally
+## 6. Spatial Queries (Q1 to Q6) and Results
 
-```text
-.
-├── docs/
-│   ├── 01_problem_sdg_literature.md    # W1: Problem, UN SDGs, Ethics, Scopus, Scope
-│   ├── 02_requirements_and_actors.md   # W2: Mini-World, 5 Actors, FR-01..10 & NFR-01..06
-│   ├── 03_system_diagrams.md           # W2: 6-Entity ER & 3 UML Diagrams
-│   ├── 04_database_and_queries.md      # W3: PostGIS setup, row counts & Q1-Q6 results
-│   └── diagrams/                       # 300 DPI white diagrams (01..04) & charts (05..06)
-├── database/
-│   ├── 01_schema.sql                   # 6-table PostGIS DDL & 12 GIST spatial indexes
-│   └── 02_spatial_queries.sql          # 6 spatial SQL queries in EPSG:5254
-├── scripts/
-│   ├── generate_diagrams.py            # Generates all 4 ER & UML diagrams (PNG + SVG)
-│   ├── 01_ingest_and_seed.py           # Real Antalya OSM + NASA FIRMS ingestion & seeding
-│   ├── 02_run_queries.py               # Runs Q1-Q6 and exports CSVs to data/processed/
-│   └── 03_generate_charts.py           # Generates summary charts (05 & 06)
-├── data/processed/                     # Q1-Q6 query CSV outputs
-├── docker-compose.yml                  # PostGIS 16-3.4 container (port 5434)
-└── requirements.txt
-```
+All 6 queries in [database/02_spatial_queries.sql](database/02_spatial_queries.sql) run in `7.1 ms` to `172.1 ms` and save CSV files under `data/processed/`.
+
+| Query | Goal | PostGIS Functions | CSV Output | Main Result |
+|---|---|---|---|---|
+| **Q1** | Separate forest hotspots from false alarms | `ST_Intersects` | [q1_false_positive_filter.csv](data/processed/q1_false_positive_filter.csv) | 78 inside forest; 228 outside forest (74.5% filtered out). |
+| **Q2** | Group nearby forest hotspots into fire fronts | `ST_ClusterDBSCAN`, `ST_Centroid` | [q2_fire_clusters.csv](data/processed/q2_fire_clusters.csv) | 10 fire clusters found (up to 9 pixels in Manavgat, max 141.55 MW in Alanya). |
+| **Q3** | Rank districts by FWI weather danger | `ST_Intersects`, `FILTER` | [q3_district_fire_danger.csv](data/processed/q3_district_fire_danger.csv) | Alanya (84.0%) and Serik (83.3%) had the highest severe FWI share. |
+| **Q4** | Measure distance to nearest operational water | `LATERAL`, `<->`, `ST_Distance` | [q4_nearest_water_supply.csv](data/processed/q4_nearest_water_supply.csv) | 112 of 230 fires (48.7%) are over 3,000 m from water; Serik averages 4,246.0 m. |
+| **Q5** | Compute UN SDG 15.1.1 Burned Forest Area Ratio | `ST_Area`, `ST_Intersection` | [q5_sdg15_burned_forest_ratio.csv](data/processed/q5_sdg15_burned_forest_ratio.csv) | Alanya has the highest BFAR (20.88%); Manavgat has the largest burned area (930.93 ha). |
+| **Q6** | Check PM2.5 smoke levels within 5 km of fires | `ST_DWithin`, `HAVING COUNT(*) >= 5` | [q6_geoair_smoke_exposure.csv](data/processed/q6_geoair_smoke_exposure.csv) | Valid sensors near fires average 63.8 µg/m³ vs. 13.5 µg/m³ in background areas. |
+
+![Burned Forest Ratio and Water Distance](docs/diagrams/05_district_bfar_water.png)  
+*Figure 5. Burned forest area ratio and average distance to the nearest operational water point by district.*
+
+![Hotspot Filtering and Smoke Levels](docs/diagrams/06_smoke_exposure_hotspots.png)  
+*Figure 6. Hotspots inside vs. outside forest parcels and valid PM2.5 readings near vs. far from fires.*
+
+### Project Evaluation Notes
+- Storing geometries in `EPSG:4326` and running metric queries in `EPSG:5254` with 12 `GIST` indexes kept all 6 queries under 200 ms with 0 invalid geometries.
+- Real open data covers 338 OSM forest parcels, 284 OSM water points, and 6 winter NASA FIRMS hotspots; non-public operational tables (fire perimeters, hourly FWI weather, and GeoAir PM2.5 streams) are clearly tagged `SYNTHETIC_ENRICHED`.
+- Rural OSM mapping gaps and straight-line water distances (instead of `pgRouting` forest-road travel times) are documented in [docs/04_database_and_queries.md](docs/04_database_and_queries.md).
+
+---
+
+## 7. How to Run Locally
 
 ```bash
-# 1. Start PostGIS 16-3.4 container (host port 5434)
-docker compose up -d --wait
+# 1. Start PostGIS in Docker (port 5434)
+docker compose up -d
 
-# 2. Create Python virtual environment and install dependencies
+# 2. Install Python libraries
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# 3. Apply the 6-table schema and 12 GIST spatial indexes
-docker exec -i firewatch_antalya_db psql -U firewatch_user -d firewatch_antalya -v ON_ERROR_STOP=1 < database/01_schema.sql
-
-# 4. Ingest real Antalya OSM + NASA FIRMS data and seed >= 220 rows/table
+# 3. Load real OSM + NASA FIRMS data and fill remaining rows
 python scripts/01_ingest_and_seed.py
 
-# 5. Run all 6 spatial queries and export CSVs to data/processed/
+# 4. Run all 6 spatial queries and export CSVs
 python scripts/02_run_queries.py
+
+# 5. Regenerate the two result charts
+python scripts/03_generate_charts.py
 ```
 
 ---
 
-## Course Milestones Status
+## 8. Repository Layout
 
-| Milestone | Date | Weight | Status | Main Files |
-| :--- | :--- | :---: | :---: | :--- |
-| **W1** | 8 Dec | 15% | Completed | [`docs/01_problem_sdg_literature.md`](docs/01_problem_sdg_literature.md) |
-| **W2** | 15 Dec | 45% | Completed | [`docs/02_requirements_and_actors.md`](docs/02_requirements_and_actors.md), [`docs/03_system_diagrams.md`](docs/03_system_diagrams.md) |
-| **W3** | 22 Dec | 20% | Completed | [`database/01_schema.sql`](database/01_schema.sql), [`database/02_spatial_queries.sql`](database/02_spatial_queries.sql), [`docs/04_database_and_queries.md`](docs/04_database_and_queries.md) |
-| **Final Report** | 27 Dec (23:59) | 20% | Pending | Max 10-page report upload to Hadi |
+```text
+gmt352-firewatch-antalya/
+├── docker-compose.yml
+├── requirements.txt
+├── README.md
+├── database/
+│   ├── 01_schema.sql
+│   └── 02_spatial_queries.sql
+├── scripts/
+│   ├── 01_ingest_and_seed.py
+│   ├── 02_run_queries.py
+│   ├── 03_generate_charts.py
+│   └── generate_diagrams.py
+├── data/
+│   └── processed/
+│       └── q1_*.csv ... q6_*.csv
+└── docs/
+    ├── 01_problem_sdg_literature.md
+    ├── 02_requirements_and_actors.md
+    ├── 03_system_diagrams.md
+    ├── 04_database_and_queries.md
+    └── diagrams/
+```

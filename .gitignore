@@ -22,3 +22,7 @@ data/raw/*.pbf
 Thumbs.db
 .vscode/
 .idea/
+
+# Local build outputs
+reports/
+scripts/03_build_final_report.py

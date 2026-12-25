@@ -1,40 +1,48 @@
-# Deliverable 2 (W2): Spatial ER & UML System Design Diagrams
+# W2: System and Database Design Diagrams
 
-**Project Title:** FireWatch Antalya: Wildfire Thermal Hotspot Monitoring, Smoke Exposure & Response Support GIS  
-**Course:** GMT 352 Geographical Information Systems (Department of Geomatics Engineering, Hacettepe University)  
-**Instructor:** Dr. Berk Anbaroğlu  
-**Student:** Begüm Miray Dengiz (ID: 2220674057)  
+**Project:** FireWatch Antalya  
+**Course:** GMT 352 Geographical Information Systems, Hacettepe University  
+**Student:** Begüm Miray Dengiz (2220674057)  
+**Instructor:** Dr. Berk Anbaroğlu
 
-All four diagrams below are rendered at 300 DPI on a pure white background (`#FFFFFF`) in PNG and vector SVG formats using [`scripts/generate_diagrams.py`](../scripts/generate_diagrams.py), following the UML notation in the GMT 352 course guidelines appendix.
+All four diagrams are generated at 300 DPI by [scripts/generate_diagrams.py](../scripts/generate_diagrams.py) on plain white backgrounds and saved as both PNG and SVG in `docs/diagrams/`.
 
 ---
 
-## 1. Entity-Relationship (ER) Diagram (6 Spatial Entities)
+## 1. Entity-Relationship (ER) Diagram
 
-![6-Entity PostGIS Spatial ER Diagram](diagrams/01_er_diagram.png)
+![ER Diagram](diagrams/01_er_diagram.png)
 
-This ER diagram matches [`database/01_schema.sql`](../database/01_schema.sql) 1:1 across all six PostGIS tables (`FOREST_PARCEL`, `THERMAL_HOTSPOT`, `WEATHER_OBSERVATION`, `WATER_SUPPLY_POINT`, `FIRE_INCIDENT`, and `SMOKE_SENSOR_READING`). Each table stores canonical `EPSG:4326` geometries (`MultiPolygon`, `Polygon`, or `Point`) and a `data_source` provenance column, while metric spatial joins run in `EPSG:5254`. Crow's Foot optionalities (`0..1:N`) reflect nullable foreign keys (for example, `THERMAL_HOTSPOT.parcel_id` and `incident_id` are null for outside-forest false positives).
+*Figure 1. Six-entity PostGIS Entity-Relationship diagram matching `database/01_schema.sql`.*
+
+The ER diagram shows all 6 spatial tables (`FOREST_PARCEL`, `THERMAL_HOTSPOT`, `WEATHER_OBSERVATION`, `WATER_SUPPLY_POINT`, `FIRE_INCIDENT`, and `SMOKE_SENSOR_READING`), their primary keys (`PK`), foreign keys (`FK`), geometry types, and `data_source` column. Foreign keys on `THERMAL_HOTSPOT`, `WEATHER_OBSERVATION`, `FIRE_INCIDENT`, and `SMOKE_SENSOR_READING` are nullable (`0..1:N`) so outside-forest false positives and background smoke readings can be stored cleanly without breaking referential integrity.
 
 ---
 
 ## 2. UML Use-Case Diagram
 
-![UML Use-Case Diagram](diagrams/02_use_case_diagram.png)
+![Use-Case Diagram](diagrams/02_use_case_diagram.png)
 
-The Use-Case diagram defines the system boundary of **FireWatch Antalya GIS** across all five actors (`OGM Dispatcher`, `Field Crew`, `Weather Analyst`, `Citizen (GeoAir)`, and `GIS Admin`). Dashed `«include»` arrows show required steps (inspecting hotspots always includes filtering false positives, and exporting UN SDG 15.1.1 reports requires logged burned areas), while `«extend»` marks optional burned-perimeter logging during fire verification.
+*Figure 2. UML Use-Case diagram showing the five actors and main system functions.*
 
----
-
-## 3. UML State-Machine Diagram (Hotspot & Fire Incident Lifecycle)
-
-![UML State-Machine Diagram](diagrams/03_state_machine_diagram.png)
-
-This State-Machine diagram tracks a thermal detection from initial NASA FIRMS ingestion (`Detected`) through spatial and meteorological checks (`PendingVerification`) to either archival (`FalsePositive`) or wildfire suppression (`ConfirmedActive → Contained → Extinguished`). Guard conditions (`[inside forest]`, `[outside forest]`) enforce our rule against publishing unverified satellite alerts to the public, and extinguishment triggers UN SDG 15.1.1 burned-area calculation.
+The use-case diagram shows what each of the five actors does inside the FireWatch Antalya boundary. Mandatory sub-steps use `<<include>>` (for example, inspecting hotspots includes filtering false positives, and exporting SDG 15.1.1 includes logging burned area). Conditional steps use `<<extend>>` (such as logging burned area when a fire is verified and updated).
 
 ---
 
-## 4. UML Sequence Diagram (Wildfire Alert & Response Query)
+## 3. UML State-Machine Diagram
 
-![UML Sequence Diagram](diagrams/04_sequence_diagram.png)
+![State-Machine Diagram](diagrams/03_state_machine_diagram.png)
 
-The Sequence diagram traces interactions across four lifelines (`OGM Dispatcher`, `GIS Web App`, `Spatial API`, and `PostGIS DB`) when evaluating a thermal hotspot. After PostGIS runs `ST_Intersects`, fire-weather checks (Atalay et al., 2024), and nearest water lookup, the `alt` frame separates high-risk forest fire dispatch (`[Inside forest & high risk]`) from false-positive archival (`[Outside forest / low conf]`).
+*Figure 3. UML State-Machine diagram for the lifecycle of a thermal hotspot and fire incident.*
+
+Every incoming NASA FIRMS point starts in `Detected`. If it falls inside a mapped forest parcel (`[inside forest]`), it moves to `PendingVerification` where the dispatcher checks forest and FWI weather data. If it falls outside forest parcels (`[outside forest]`), it is marked `FalsePositive` and archived. Once a field crew confirms an active fire, the incident moves through `ConfirmedActive`, `Contained`, and `Extinguished`, where burned forest area is computed for UN SDG 15.1.1.
+
+---
+
+## 4. UML Sequence Diagram
+
+![Sequence Diagram](diagrams/04_sequence_diagram.png)
+
+*Figure 4. UML Sequence diagram for hotspot screening and crew dispatch.*
+
+When the OGM Dispatcher selects a hotspot in the GIS Web App, the Spatial API sends a forest intersection and nearest-water query to PostGIS. Inside the `alt` block, if the point is inside a forest parcel and high risk, PostGIS returns the nearest water point and smoke alert so the dispatcher can send a crew. If the point is outside forest land or low confidence, it is marked `FalsePositive` and hidden from public alerts.
