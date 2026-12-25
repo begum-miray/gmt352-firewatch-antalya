@@ -23,6 +23,7 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Local build outputs
-reports/
+# Local build outputs (keep final PDF tracked)
+reports/*
+!reports/GMT352_Final_Report_2220674057_Begum_Miray_Dengiz.pdf
 scripts/03_build_final_report.py

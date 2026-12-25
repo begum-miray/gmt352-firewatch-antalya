@@ -25,7 +25,7 @@ The ER diagram shows all 6 spatial tables (`FOREST_PARCEL`, `THERMAL_HOTSPOT`, `
 
 *Figure 2. UML Use-Case diagram showing the five actors and main system functions.*
 
-The use-case diagram shows what each of the five actors does inside the FireWatch Antalya boundary. Mandatory sub-steps use `<<include>>` (for example, inspecting hotspots includes filtering false positives, and exporting SDG 15.1.1 includes logging burned area). Conditional steps use `<<extend>>` (such as logging burned area when a fire is verified and updated).
+The use-case diagram shows what each of the five actors does inside the FireWatch Antalya boundary. Inspecting hotspots includes filtering false positives (`<<include>>`), logging burned area extends verifying and updating a fire (`<<extend>>`), and the GIS Admin exports annual UN SDG 15.1.1 summaries.
 
 ---
 
@@ -35,7 +35,7 @@ The use-case diagram shows what each of the five actors does inside the FireWatc
 
 *Figure 3. UML State-Machine diagram for the lifecycle of a thermal hotspot and fire incident.*
 
-Every incoming NASA FIRMS point starts in `Detected`. If it falls inside a mapped forest parcel (`[inside forest]`), it moves to `PendingVerification` where the dispatcher checks forest and FWI weather data. If it falls outside forest parcels (`[outside forest]`), it is marked `FalsePositive` and archived. Once a field crew confirms an active fire, the incident moves through `ConfirmedActive`, `Contained`, and `Extinguished`, where burned forest area is computed for UN SDG 15.1.1.
+Every incoming NASA FIRMS point starts in `Detected`. Points outside mapped forest parcels move straight from `Detected` to `FalsePositive` (`[outside forest]`) and are archived. Points inside mapped forest parcels (`[inside forest]`) enter `PendingVerification`, where an OGM crew either confirms an active fire (`ConfirmedActive` → `Contained` → `Extinguished`, computing UN SDG 15.1.1) or rejects it as `FalsePositive` (`crew rejects`).
 
 ---
 

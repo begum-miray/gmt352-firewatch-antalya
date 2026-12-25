@@ -195,39 +195,39 @@ def draw_er_diagram():
         ax.plot([p[0] for p in pts], [p[1] for p in pts], color=BORDER, lw=1.3, zorder=2)
         one_mark(pts[0][0], pts[0][1], od, opt)
         many_mark(pts[-1][0], pts[-1][1], md)
-        ax.text(lpos[0], lpos[1], f"{label} ({card})", ha="center", va="center", fontsize=11.0, family=FONT, color=TEXT_COLOR,
-                bbox=dict(boxstyle="square,pad=0.18", facecolor=BG, edgecolor="none"), zorder=6)
+        ax.text(lpos[0], lpos[1], f"{label} ({card})", ha="center", va="center", fontsize=9.8, family=FONT, color=TEXT_COLOR,
+                bbox=dict(boxstyle="square,pad=0.14", facecolor=BG, edgecolor="none"), zorder=6)
 
     # 1. FOREST_PARCEL -> WEATHER_OBSERVATION (horizontal left, nullable parcel_id -> 0..1:N)
     p1 = edge("FOREST_PARCEL", "left", 0.0)
     p2 = (edge("WEATHER_OBSERVATION", "right")[0], p1[1])
-    rel([p1, p2], "monitored_by", ((p1[0] + p2[0]) / 2, p1[1] + 0.34), "left", "left", opt=True, card="0..1:N")
+    rel([p1, p2], "monitored_by", ((p1[0] + p2[0]) / 2, p1[1] + 0.44), "left", "left", opt=True, card="0..1:N")
 
     # 2. FOREST_PARCEL -> THERMAL_HOTSPOT (horizontal right, nullable parcel_id -> 0..1:N)
     p1 = edge("FOREST_PARCEL", "right", 0.0)
     p2 = (edge("THERMAL_HOTSPOT", "left")[0], p1[1])
-    rel([p1, p2], "detects", ((p1[0] + p2[0]) / 2, p1[1] + 0.34), "right", "right", opt=True, card="0..1:N")
+    rel([p1, p2], "detects", ((p1[0] + p2[0]) / 2, p1[1] + 0.44), "right", "right", opt=True, card="0..1:N")
 
     # 3. FOREST_PARCEL -> FIRE_INCIDENT (vertical down, nullable parcel_id -> 0..1:N)
     p1 = edge("FOREST_PARCEL", "bottom", -0.8)
     p2 = edge("FIRE_INCIDENT", "top", -0.8)
-    rel([p1, p2], "affects", (p1[0] - 1.25, (p1[1] + p2[1]) / 2), "down", "down", opt=True, card="0..1:N")
+    rel([p1, p2], "experiences", (p1[0] - 1.45, (p1[1] + p2[1]) / 2), "down", "down", opt=True, card="0..1:N")
 
     # 4. FIRE_INCIDENT -> THERMAL_HOTSPOT (orthogonal step up-right-up in middle gap, ZERO crossings!)
     p1 = edge("FIRE_INCIDENT", "top", 1.2)
     p2 = edge("THERMAL_HOTSPOT", "bottom", 0.0)
     mid_y = (p1[1] + p2[1]) / 2
-    rel([p1, (p1[0], mid_y), (p2[0], mid_y), p2], "triggers", ((p1[0] + p2[0]) / 2, mid_y + 0.30), "up", "up", opt=True, card="0..1:N")
+    rel([p1, (p1[0], mid_y), (p2[0], mid_y), p2], "linked_to", ((p1[0] + p2[0]) / 2, mid_y + 0.30), "up", "up", opt=True, card="0..1:N")
 
     # 5. WATER_SUPPLY_POINT -> FIRE_INCIDENT (horizontal right)
     p1 = edge("WATER_SUPPLY_POINT", "right", 0.0)
     p2 = (edge("FIRE_INCIDENT", "left")[0], p1[1])
-    rel([p1, p2], "supplied_by", ((p1[0] + p2[0]) / 2, p1[1] + 0.34), "right", "right", opt=True, card="0..1:N")
+    rel([p1, p2], "supplies", ((p1[0] + p2[0]) / 2, p1[1] + 0.44), "right", "right", opt=True, card="0..1:N")
 
     # 6. FIRE_INCIDENT -> SMOKE_SENSOR_READING (horizontal right)
     p1 = edge("FIRE_INCIDENT", "right", 0.0)
     p2 = (edge("SMOKE_SENSOR_READING", "left")[0], p1[1])
-    rel([p1, p2], "measures", ((p1[0] + p2[0]) / 2, p1[1] + 0.34), "right", "right", opt=True, card="0..1:N")
+    rel([p1, p2], "measured_by", ((p1[0] + p2[0]) / 2, p1[1] + 0.44), "right", "right", opt=True, card="0..1:N")
 
     save_both(fig, "01_er_diagram")
 
@@ -296,7 +296,6 @@ def draw_use_case_diagram():
     # <<include>> & <<extend>> relationships (zero crossings!)
     stereo((8.3, 8.3), (10.2, 8.3), "«include»", 9.25, 8.60)          # Inspect Hotspots <<include>> Filter False Positives
     stereo((10.2, 4.7), (8.3, 4.7), "«extend»", 9.25, 5.00)           # Log Burned Area <<extend>> Verify & Update Fire
-    stereo((12.1, 3.05), (12.1, 4.15), "«include»", 13.15, 3.60)      # Export SDG 15.1.1 <<include>> Log Burned Area
 
     save_both(fig, "02_use_case_diagram")
 
@@ -305,11 +304,11 @@ def draw_use_case_diagram():
 # DIAGRAM 3: UML State-Machine Diagram (Hotspot & Fire Incident Lifecycle)
 # =============================================================================
 def draw_state_machine_diagram():
-    fig, ax = plt.subplots(figsize=(18.0, 9.2), dpi=300)
+    fig, ax = plt.subplots(figsize=(18.0, 9.8), dpi=300)
     fig.patch.set_facecolor(BG)
     ax.set_facecolor(BG)
     ax.set_xlim(0, 18.0)
-    ax.set_ylim(0, 9.2)
+    ax.set_ylim(0, 9.8)
     ax.axis("off")
 
     def state_box(cx, cy, w, h, title, action):
@@ -348,7 +347,13 @@ def draw_state_machine_diagram():
 
     # Transitions (zero crossings!)
     arrow((5.75, 7.2), (7.50, 7.2), "[inside forest]", 6.62, 7.55)
-    arrow((11.70, 7.2), (13.65, 7.2), "[outside forest]", 12.68, 7.55)
+    arrow((11.70, 7.2), (13.65, 7.2), "crew rejects", 12.68, 7.55)
+    # Direct transition: Detected -> FalsePositive ([outside forest]) routed cleanly above PendingVerification
+    ax.plot([4.0, 4.0, 15.4], [7.98, 8.95, 8.95], color=BORDER, lw=1.35, zorder=4)
+    ax.add_patch(FancyArrowPatch((15.4, 8.95), (15.4, 7.98), arrowstyle="->,head_length=9,head_width=5.5",
+                                 color=BORDER, lw=1.35, zorder=4))
+    ax.text(9.7, 9.28, "[outside forest]", ha="center", va="center", fontsize=10.8, family=FONT, color=TEXT_COLOR,
+            bbox=dict(boxstyle="square,pad=0.16", facecolor=BG, edgecolor="none"), zorder=6)
     arrow((15.4, 6.42), (15.4, 5.18), "close", 16.05, 5.80)
     arrow((9.6, 6.42), (9.6, 3.78), "crew confirms", 10.75, 5.10)
     arrow((7.50, 3.0), (5.75, 3.0), "fire surrounded", 6.62, 3.35)

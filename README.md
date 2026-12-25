@@ -22,6 +22,7 @@ FireWatch Antalya is a PostGIS spatial database built with Docker, Python, and Q
 | W1 (Dec 8) | Problem definition, UN SDG 15.1.1, legal/ethical rules, Scopus papers | [docs/01_problem_sdg_literature.md](docs/01_problem_sdg_literature.md) |
 | W2 (Dec 15) | Mini-world, 5 actors, requirements, ER diagram, 3 UML diagrams | [docs/02_requirements_and_actors.md](docs/02_requirements_and_actors.md), [docs/03_system_diagrams.md](docs/03_system_diagrams.md) |
 | W3 (Dec 22) | Docker PostGIS schema, real OSM + NASA FIRMS data, 6 spatial SQL queries | [database/01_schema.sql](database/01_schema.sql), [database/02_spatial_queries.sql](database/02_spatial_queries.sql), [docs/04_database_and_queries.md](docs/04_database_and_queries.md) |
+| Final (Dec 27) | Final project report (10 pages, including live pgAdmin 4 screenshots) | [reports/GMT352_Final_Report_2220674057_Begum_Miray_Dengiz.pdf](reports/GMT352_Final_Report_2220674057_Begum_Miray_Dengiz.pdf) |
 
 ---
 
