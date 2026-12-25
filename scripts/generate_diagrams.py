@@ -55,6 +55,7 @@ def draw_er_diagram():
             ("", "humidity_pct", "float"),
             ("", "wind_kmh", "float"),
             ("", "fwi_class", "text"),
+            ("", "data_source", "text"),
             ("", "geom", "Point"),
         ],
         "FOREST_PARCEL": [
@@ -63,7 +64,8 @@ def draw_er_diagram():
             ("", "tree_species", "text"),
             ("", "canopy_pct", "float"),
             ("", "area_ha", "float"),
-            ("", "geom", "Polygon"),
+            ("", "data_source", "text"),
+            ("", "geom", "MultiPolygon"),
         ],
         "THERMAL_HOTSPOT": [
             ("PK", "hotspot_id", "int"),
@@ -73,6 +75,7 @@ def draw_er_diagram():
             ("", "frp_mw", "float"),
             ("", "confidence", "text"),
             ("", "status", "text"),
+            ("", "data_source", "text"),
             ("", "geom", "Point"),
         ],
         "WATER_SUPPLY_POINT": [
@@ -81,6 +84,7 @@ def draw_er_diagram():
             ("", "capacity_m3", "float"),
             ("", "access_status", "text"),
             ("", "district", "text"),
+            ("", "data_source", "text"),
             ("", "geom", "Point"),
         ],
         "FIRE_INCIDENT": [
@@ -90,6 +94,7 @@ def draw_er_diagram():
             ("", "status", "text"),
             ("", "started_at", "timestamp"),
             ("", "burned_area_ha", "float"),
+            ("", "data_source", "text"),
             ("", "geom", "Polygon"),
         ],
         "SMOKE_SENSOR_READING": [
@@ -99,6 +104,7 @@ def draw_er_diagram():
             ("", "pm25_ugm3", "float"),
             ("", "quality_flag", "text"),
             ("", "recorded_at", "timestamp"),
+            ("", "data_source", "text"),
             ("", "geom", "Point"),
         ],
     }
@@ -106,13 +112,13 @@ def draw_er_diagram():
     box_w, row_h, hdr_h = 5.30, 0.42, 0.58
     pos = {
         # Row 1 (Top)
-        "WEATHER_OBSERVATION":  (0.35, 10.60),
-        "FOREST_PARCEL":        (7.75, 10.60),
-        "THERMAL_HOTSPOT":      (15.15, 10.60),
+        "WEATHER_OBSERVATION":  (0.35, 11.40),
+        "FOREST_PARCEL":        (7.75, 11.40),
+        "THERMAL_HOTSPOT":      (15.15, 11.40),
         # Row 2 (Bottom)
-        "WATER_SUPPLY_POINT":   (0.35, 5.10),
-        "FIRE_INCIDENT":        (7.75, 5.10),
-        "SMOKE_SENSOR_READING": (15.15, 5.10),
+        "WATER_SUPPLY_POINT":   (0.35, 5.20),
+        "FIRE_INCIDENT":        (7.75, 5.20),
+        "SMOKE_SENSOR_READING": (15.15, 5.20),
     }
 
     def bounds(name):
@@ -130,11 +136,11 @@ def draw_er_diagram():
             return (x + w / 2 + offset, yt)
         return (x + w / 2 + offset, yb)
 
-    fig, ax = plt.subplots(figsize=(20.8, 10.2), dpi=300)
+    fig, ax = plt.subplots(figsize=(20.8, 11.0), dpi=300)
     fig.patch.set_facecolor(BG)
     ax.set_facecolor(BG)
     ax.set_xlim(0, 20.80)
-    ax.set_ylim(0.85, 11.10)
+    ax.set_ylim(0.75, 11.90)
     ax.axis("off")
 
     for name, rows in entities.items():
@@ -192,20 +198,20 @@ def draw_er_diagram():
         ax.text(lpos[0], lpos[1], f"{label} ({card})", ha="center", va="center", fontsize=11.0, family=FONT, color=TEXT_COLOR,
                 bbox=dict(boxstyle="square,pad=0.18", facecolor=BG, edgecolor="none"), zorder=6)
 
-    # 1. FOREST_PARCEL -> WEATHER_OBSERVATION (horizontal left)
+    # 1. FOREST_PARCEL -> WEATHER_OBSERVATION (horizontal left, nullable parcel_id -> 0..1:N)
     p1 = edge("FOREST_PARCEL", "left", 0.0)
     p2 = (edge("WEATHER_OBSERVATION", "right")[0], p1[1])
-    rel([p1, p2], "monitored_by", ((p1[0] + p2[0]) / 2, p1[1] + 0.34), "left", "left")
+    rel([p1, p2], "monitored_by", ((p1[0] + p2[0]) / 2, p1[1] + 0.34), "left", "left", opt=True, card="0..1:N")
 
-    # 2. FOREST_PARCEL -> THERMAL_HOTSPOT (horizontal right)
+    # 2. FOREST_PARCEL -> THERMAL_HOTSPOT (horizontal right, nullable parcel_id -> 0..1:N)
     p1 = edge("FOREST_PARCEL", "right", 0.0)
     p2 = (edge("THERMAL_HOTSPOT", "left")[0], p1[1])
-    rel([p1, p2], "detects", ((p1[0] + p2[0]) / 2, p1[1] + 0.34), "right", "right")
+    rel([p1, p2], "detects", ((p1[0] + p2[0]) / 2, p1[1] + 0.34), "right", "right", opt=True, card="0..1:N")
 
-    # 3. FOREST_PARCEL -> FIRE_INCIDENT (vertical down, slightly left of center)
+    # 3. FOREST_PARCEL -> FIRE_INCIDENT (vertical down, nullable parcel_id -> 0..1:N)
     p1 = edge("FOREST_PARCEL", "bottom", -0.8)
     p2 = edge("FIRE_INCIDENT", "top", -0.8)
-    rel([p1, p2], "affects", (p1[0] - 1.15, (p1[1] + p2[1]) / 2), "down", "down")
+    rel([p1, p2], "affects", (p1[0] - 1.25, (p1[1] + p2[1]) / 2), "down", "down", opt=True, card="0..1:N")
 
     # 4. FIRE_INCIDENT -> THERMAL_HOTSPOT (orthogonal step up-right-up in middle gap, ZERO crossings!)
     p1 = edge("FIRE_INCIDENT", "top", 1.2)
